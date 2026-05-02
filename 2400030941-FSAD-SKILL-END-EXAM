@@ -1,0 +1,104 @@
+package com.klef.fsad.exam;
+
+import jakarta.persistence.*;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Date;
+import java.util.Optional;
+
+@SpringBootApplication
+public class FsadEndExamApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(FsadEndExamApplication.class, args);
+    }
+}
+
+@Entity
+@Table(name = "hotel_table")
+class Hotel {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private int hotelId;
+
+    private String name;
+
+    @Temporal(TemporalType.DATE)
+    private Date bookingDate;
+
+    private String status;
+    private String location;
+
+    // Default constructor (REQUIRED)
+    public Hotel() {}
+
+    // Getters and Setters
+    public int getHotelId() { return hotelId; }
+    public void setHotelId(int hotelId) { this.hotelId = hotelId; }
+
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+
+    public Date getBookingDate() { return bookingDate; }
+    public void setBookingDate(Date bookingDate) { this.bookingDate = bookingDate; }
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+
+    public String getLocation() { return location; }
+    public void setLocation(String location) { this.location = location; }
+}
+
+@Repository
+interface HotelRepository extends JpaRepository<Hotel, Integer> { }
+
+@Service
+class HotelService {
+
+    private final HotelRepository repository;
+
+    // Constructor Injection (Best Practice)
+    public HotelService(HotelRepository repository) {
+        this.repository = repository;
+    }
+
+    public String addHotel(Hotel hotel) {
+        repository.save(hotel);
+        return "Hotel Added Successfully!";
+    }
+
+    public String updateHotel(Hotel hotel) {
+        Optional<Hotel> existing = repository.findById(hotel.getHotelId());
+        if (existing.isPresent()) {
+            repository.save(hotel);
+            return "Hotel Updated Successfully!";
+        }
+        return "ID Not Found!";
+    }
+}
+
+@RestController
+@RequestMapping("/hotel")
+class HotelController {
+
+    private final HotelService service;
+
+    public HotelController(HotelService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/add")
+    public String addHotel(@RequestBody Hotel hotel) {
+        return service.addHotel(hotel);
+    }
+
+    @PutMapping("/update")
+    public String updateHotel(@RequestBody Hotel hotel) {
+        return service.updateHotel(hotel);
+    }
+}
